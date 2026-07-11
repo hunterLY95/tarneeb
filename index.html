@@ -131,6 +131,22 @@ function confirmRound() {
 
   saveState();
 
+  // نطق النتائج
+  let speechText = "";
+  roundData.forEach(p => {
+    const effectiveVal = (p.bid===7||p.bid===8||p.bid>=7) ? p.bid*2 : p.bid;
+    if (p.achieved === true) {
+      speechText += `${p.name} أحرز ${p.bid}. `;
+    } else if (p.achieved === false) {
+      speechText += `${p.name} لم يحرز ${p.bid}. `;
+    }
+    if (p.koobaDelta === 5) speechText += `${p.name} ضرب الري. `;
+    if (p.koobaDelta === -5) speechText += `${p.name} أخذ الري. `;
+  });
+  const nextDealer = state.players[(state.dealer) % 4];
+  speechText += `الديلر القادم ${nextDealer}.`;
+  speak(speechText);
+
   if (hadKooba) {
     const msgs = [
       { text: "تمت السباكة بنجاح! 🔧", emoji: "🔧" },
@@ -172,6 +188,35 @@ function resumeGame() {
   loadState();
   state.phase = "game";
   render();
+}
+
+function speak(text) {
+  try {
+    window.speechSynthesis.cancel();
+    const trySpeak = () => {
+      const utt = new SpeechSynthesisUtterance(text);
+      // جرب أصوات عربية متاحة
+      const voices = window.speechSynthesis.getVoices();
+      const arabicVoice = voices.find(v => v.lang.startsWith("ar"));
+      if (arabicVoice) utt.voice = arabicVoice;
+      utt.lang = "ar-SA";
+      utt.rate = 0.9;
+      utt.pitch = 1;
+      utt.volume = 1;
+      window.speechSynthesis.speak(utt);
+    };
+    // أندرويد يحتاج انتظار تحميل الأصوات
+    if (window.speechSynthesis.getVoices().length === 0) {
+      window.speechSynthesis.onvoiceschanged = () => {
+        window.speechSynthesis.onvoiceschanged = null;
+        trySpeak();
+      };
+      // fallback إذا لم يُطلق الحدث
+      setTimeout(trySpeak, 500);
+    } else {
+      trySpeak();
+    }
+  } catch(e) { console.log("speech error", e); }
 }
 
 function saveState() {
@@ -681,6 +726,7 @@ function selectDealerAndStart(i) {
   state.dealer = i;
   state.phase  = "game";
   render();
+  setTimeout(() => speak(`الديلر ${state.players[i]}، ابدأ الجولة الأولى`), 300);
 }
 
 function selectBid(i, val) {
