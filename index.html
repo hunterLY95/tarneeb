@@ -53,7 +53,8 @@ let state = {
   wasNegative: [false,false,false,false],
   showExtraBids: [false,false,false,false],
   showTashlih: false,
-  editKoobaRound: null,  // index of round being edited
+  editKoobaRound: null,
+  speechEnabled: true,
 };
 
 function getBaseMin(playerIdx) {
@@ -133,18 +134,25 @@ function confirmRound() {
 
   // نطق النتائج
   let speechText = "";
-  roundData.forEach(p => {
-    const effectiveVal = (p.bid===7||p.bid===8||p.bid>=7) ? p.bid*2 : p.bid;
+  roundData.forEach((p, i) => {
+    const newScore = newScores[i];
     if (p.achieved === true) {
-      speechText += `${p.name} أحرز ${p.bid}. `;
+      speechText += `${p.name} أحرز ${p.bid} وأصبحت نتيجته ${newScore}. `;
     } else if (p.achieved === false) {
-      speechText += `${p.name} لم يحرز ${p.bid}. `;
+      speechText += `${p.name} لم يحرز ${p.bid} وأصبحت نتيجته ${newScore}. `;
     }
     if (p.koobaDelta === 5) speechText += `${p.name} ضرب الري. `;
     if (p.koobaDelta === -5) speechText += `${p.name} أخذ الري. `;
   });
-  const nextDealer = state.players[(state.dealer) % 4];
-  speechText += `الديلر القادم ${nextDealer}.`;
+  // تنبيه الإجباري 4
+  const nextDealerIdx = (state.dealer + 1) % 4;
+  newScores.forEach((s, i) => {
+    if (s >= 17) {
+      speechText += `تنبيه: ${state.players[i]} أصبح إجباري أربعة. `;
+    }
+  });
+  const nextDealer = state.players[nextDealerIdx];
+  speechText += `الجرية على ${nextDealer}.`;
   speak(speechText);
 
   if (hadKooba) {
@@ -191,6 +199,7 @@ function resumeGame() {
 }
 
 function speak(text) {
+  if (!state.speechEnabled) return;
   try {
     window.speechSynthesis.cancel();
     const trySpeak = () => {
@@ -299,6 +308,7 @@ function applyKoobaEdit() {
   state.gameOver = (winners.length>0||losers.length>0) ? {winners,losers} : null;
   state.editKoobaRound = null;
   saveState();
+  // لا نعيد تشغيل النطق عند اللعبة الجديدة
   render();
 }
 
@@ -626,6 +636,11 @@ function render() {
     </div>`;
   }
 
+  // Speech toggle button
+  html += `<button onclick="state.speechEnabled=!state.speechEnabled;render()" style="width:100%;padding:10px;border-radius:12px;border:1.5px solid ${state.speechEnabled?"rgba(100,200,100,0.3)":"rgba(255,255,255,0.1)"};background:${state.speechEnabled?"rgba(46,204,113,0.08)":"rgba(255,255,255,0.04)"};color:${state.speechEnabled?"#2ecc71":"rgba(255,255,255,0.35)"};font-size:13px;font-weight:700;font-family:inherit;cursor:pointer;margin-bottom:8px">
+    ${state.speechEnabled?"🔊 النطق مفعّل — اضغط لإيقافه":"🔇 النطق موقف — اضغط لتفعيله"}
+  </button>`;
+
   html += `<div style="display:flex;gap:8px;margin-bottom:16px">`;
   if (state.rounds.length>0) {
     html += `<button onclick="state.showHistory=!state.showHistory;render()" style="flex:1;padding:12px;border-radius:12px;border:1.5px solid rgba(255,255,255,0.15);background:rgba(255,255,255,0.05);color:rgba(255,255,255,0.8);font-size:13px;font-weight:700">
@@ -726,7 +741,7 @@ function selectDealerAndStart(i) {
   state.dealer = i;
   state.phase  = "game";
   render();
-  setTimeout(() => speak(`الديلر ${state.players[i]}، ابدأ الجولة الأولى`), 300);
+  setTimeout(() => speak(`الجرية على ${state.players[i]}، ابدأ الجولة الأولى`), 300);
 }
 
 function selectBid(i, val) {
