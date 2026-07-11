@@ -141,13 +141,12 @@ function confirmRound() {
     if (p.koobaDelta === -5) speechText += `${p.name} أخذ الري. `;
   });
   // تنبيه الإجباري 4
-  const nextDealerIdx = (state.dealer + 1) % 4;
   newScores.forEach((s, i) => {
     if (s >= 17) {
       speechText += `تنبيه: ${state.players[i]} أصبح إجباري أربعة. `;
     }
   });
-  const nextDealer = state.players[nextDealerIdx];
+  const nextDealer = state.players[state.dealer];
   speechText += `الجرية على ${nextDealer}.`;
   speak(speechText);
 
