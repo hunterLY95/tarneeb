@@ -136,11 +136,7 @@ function confirmRound() {
   let speechText = "";
   roundData.forEach((p, i) => {
     const newScore = newScores[i];
-    if (p.achieved === true) {
-      speechText += `${p.name} أحرز ${p.bid} وأصبحت نتيجته ${newScore}. `;
-    } else if (p.achieved === false) {
-      speechText += `${p.name} لم يحرز ${p.bid} وأصبحت نتيجته ${newScore}. `;
-    }
+    speechText += `${p.name} ${newScore}. `;
     if (p.koobaDelta === 5) speechText += `${p.name} ضرب الري. `;
     if (p.koobaDelta === -5) speechText += `${p.name} أخذ الري. `;
   });
